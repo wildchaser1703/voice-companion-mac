@@ -122,18 +122,41 @@ final class AudioRecorder {
         }
 
         let ratio = targetFormat.sampleRate / inputBuffer.format.sampleRate
-        let capacity = AVAudioFrameCount((Double(inputBuffer.frameLength) * ratio).rounded(.up)) + 16
+        let capacity = AVAudioFrameCount((Double(inputBuffer.frameLength) * ratio).rounded(.up)) + 32
         guard let outputBuffer = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: capacity) else {
             return
         }
 
-        do {
-            try converter.convert(to: outputBuffer, from: inputBuffer)
-        } catch {
+        // `convert(to:from:)` cannot perform sample-rate conversion on macOS.
+        // Use the input-block API so Core Audio can resample arbitrary microphone
+        // formats (for example, 48 kHz) to Whisper's 16 kHz PCM format.
+        var suppliedInput = false
+        var conversionError: NSError?
+        let status = converter.convert(to: outputBuffer, error: &conversionError) { _, inputStatus in
+            if suppliedInput {
+                inputStatus.pointee = .noDataNow
+                return nil
+            }
+
+            suppliedInput = true
+            inputStatus.pointee = .haveData
+            return inputBuffer
+        }
+
+        guard conversionError == nil else {
             return
         }
 
-        guard let channelData = outputBuffer.floatChannelData else {
+        switch status {
+        case .haveData, .inputRanDry, .endOfStream:
+            break
+        case .error:
+            return
+        @unknown default:
+            return
+        }
+
+        guard outputBuffer.frameLength > 0, let channelData = outputBuffer.floatChannelData else {
             return
         }
 

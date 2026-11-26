@@ -16,7 +16,11 @@ struct StorageSmoke {
         }
 
         let historyStore = HistoryStore(fileURL: historyURL, fileManager: fileManager)
-        let audioStore = AudioRetentionStore(fileManager: fileManager, defaults: defaults)
+        let audioStore = AudioRetentionStore(
+            fileManager: fileManager,
+            defaults: defaults,
+            recordingsDirectory: root.appending(path: "Recordings", directoryHint: .isDirectory)
+        )
 
         precondition(!audioStore.isEnabled)
         audioStore.isEnabled = true

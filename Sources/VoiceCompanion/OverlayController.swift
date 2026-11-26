@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 enum OverlayPresentation: Equatable {
+    case requestingMicrophone
     case recording
     case finalizing
     case speaking
@@ -11,6 +12,8 @@ enum OverlayPresentation: Equatable {
 
     var title: String {
         switch self {
+        case .requestingMicrophone:
+            return "Allow microphone access"
         case .recording:
             return "Recording"
         case .finalizing:
@@ -109,6 +112,10 @@ private struct StatusOverlayView: View {
     @ViewBuilder
     private var statusGlyph: some View {
         switch presentation {
+        case .requestingMicrophone:
+            ProgressView()
+                .controlSize(.small)
+                .tint(.orange)
         case .recording:
             HStack(spacing: 3) {
                 ForEach([12, 21, 15, 24, 11], id: \.self) { height in

@@ -14,6 +14,8 @@ destination_directory="$1"
 destination_app="$destination_directory/VoiceCompanion.app"
 source_model="$source_app/Contents/Resources/Models/ggml-base.en.bin"
 destination_model="$destination_app/Contents/Resources/Models/ggml-base.en.bin"
+bundle_identifier="com.local.voicecompanion"
+signing_requirement="=designated => identifier \"$bundle_identifier\""
 
 if [[ ! -d "$source_app" ]]; then
   echo "Build the app first: $project_root/tools/build-app.sh"
@@ -29,7 +31,7 @@ codesign --verify --deep --strict --verbose=2 "$source_app"
 
 mkdir -p "$destination_directory"
 ditto "$source_app" "$destination_app"
-codesign --force --deep --sign - "$destination_app"
+codesign --force --deep --sign - --requirements "$signing_requirement" "$destination_app"
 if [[ ! -f "$destination_model" ]] || ! cmp -s "$source_model" "$destination_model"; then
   echo "Install failed: the offline model was not copied intact." >&2
   exit 1

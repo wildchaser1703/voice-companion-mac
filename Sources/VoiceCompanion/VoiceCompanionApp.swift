@@ -28,7 +28,7 @@ private struct VoiceMenu: View {
         Button(state.isRecording ? "Stop Recording" : "Start Recording") {
             state.toggleRecording()
         }
-        .disabled(state.isFinalizing || state.phase == .loadingModel)
+        .disabled(state.isStartingRecording || state.isFinalizing || state.phase == .loadingModel)
         .keyboardShortcut(" ", modifiers: [.option])
 
         if !state.mostRecentTranscript.isEmpty {
@@ -154,9 +154,14 @@ struct SetupView: View {
 
             Section("Try delivery") {
                 TextField("Focus a field in another app, then use Option + Space", text: $sampleText)
-                Text("For this setup window, use the menu-bar shortcut only after granting Accessibility access.")
+                Button(state.isRecording ? "Stop Test Recording" : "Start Test Recording") {
+                    state.toggleRecording()
+                }
+                .disabled(state.isStartingRecording || state.isFinalizing || state.phase == .loadingModel)
+                Text("Focus an ordinary text field before starting. The menu-bar shortcut remains Option + Space; this button is only a first-run microphone check.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .formStyle(.grouped)

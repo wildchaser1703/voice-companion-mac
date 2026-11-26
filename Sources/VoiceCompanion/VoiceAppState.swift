@@ -5,6 +5,7 @@ import Foundation
 enum VoicePhase: Equatable {
     case loadingModel
     case ready
+    case requestingMicrophone
     case recording
     case finalizing
     case needsAccessibility
@@ -18,6 +19,8 @@ enum VoicePhase: Equatable {
             return "Loading local model"
         case .ready:
             return "Ready — Option + Space"
+        case .requestingMicrophone:
+            return "Waiting for microphone access"
         case .recording:
             return "Recording — Option + Space to stop"
         case .finalizing:
@@ -37,7 +40,7 @@ enum VoicePhase: Equatable {
         switch self {
         case .recording:
             return "mic.fill"
-        case .finalizing:
+        case .requestingMicrophone, .finalizing:
             return "ellipsis.circle.fill"
         case .ready:
             return "waveform"
@@ -106,6 +109,10 @@ final class VoiceAppState: ObservableObject {
         phase == .recording
     }
 
+    var isStartingRecording: Bool {
+        phase == .requestingMicrophone
+    }
+
     var isFinalizing: Bool {
         phase == .finalizing
     }
@@ -131,7 +138,7 @@ final class VoiceAppState: ObservableObject {
             isGlobalShortcutActive = false
         }
 
-        guard modelReady, phase != .recording, phase != .finalizing else {
+        guard modelReady, phase != .requestingMicrophone, phase != .recording, phase != .finalizing else {
             return
         }
 
@@ -166,7 +173,7 @@ final class VoiceAppState: ObservableObject {
         switch phase {
         case .recording:
             stopRecording()
-        case .finalizing, .loadingModel:
+        case .requestingMicrophone, .finalizing, .loadingModel:
             return
         default:
             startRecording()
@@ -264,7 +271,7 @@ final class VoiceAppState: ObservableObject {
 
     private func showSetupWindowIfNeeded() {
         let setupWasDismissed = UserDefaults.standard.bool(forKey: Self.setupDismissedKey)
-        if !setupWasDismissed || !isAccessibilityTrusted {
+        if !setupWasDismissed || !isAccessibilityTrusted || !isMicrophoneAuthorized {
             setupWindowController.show()
         }
     }
@@ -287,6 +294,9 @@ final class VoiceAppState: ObservableObject {
             overlay.show(.error("Protected field — dictation was not started"), hideAfter: 3)
             return
         }
+        phase = .requestingMicrophone
+        overlay.show(.requestingMicrophone)
+
         Task { [weak self] in
             guard let self else {
                 return

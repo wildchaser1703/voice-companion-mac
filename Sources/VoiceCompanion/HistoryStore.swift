@@ -19,10 +19,18 @@ final class AudioRetentionStore {
     private static let enabledKey = "VoiceCompanion.audioRetentionEnabled"
     private let fileManager: FileManager
     private let defaults: UserDefaults
+    private let recordingsDirectoryURL: URL
 
-    init(fileManager: FileManager = .default, defaults: UserDefaults = .standard) {
+    init(
+        fileManager: FileManager = .default,
+        defaults: UserDefaults = .standard,
+        recordingsDirectory: URL? = nil
+    ) {
         self.fileManager = fileManager
         self.defaults = defaults
+        recordingsDirectoryURL = recordingsDirectory ?? HistoryStore.defaultFileURL(fileManager: fileManager)
+            .deletingLastPathComponent()
+            .appending(path: "Recordings", directoryHint: .isDirectory)
     }
 
     var isEnabled: Bool {
@@ -46,9 +54,7 @@ final class AudioRetentionStore {
     }
 
     var recordingsDirectory: URL {
-        HistoryStore.defaultFileURL(fileManager: fileManager)
-            .deletingLastPathComponent()
-            .appending(path: "Recordings", directoryHint: .isDirectory)
+        recordingsDirectoryURL
     }
 }
 

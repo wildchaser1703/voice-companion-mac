@@ -9,6 +9,8 @@ model_directory="$project_root/Models"
 model_path="$model_directory/ggml-base.en.bin"
 app_path="$project_root/dist/VoiceCompanion.app"
 bundled_model_path="$app_path/Contents/Resources/Models/ggml-base.en.bin"
+bundle_identifier="com.local.voicecompanion"
+signing_requirement="=designated => identifier \"$bundle_identifier\""
 module_cache="/private/tmp/voice-companion-clang-cache"
 swiftpm_cache="/private/tmp/voice-companion-swiftpm-cache"
 
@@ -44,7 +46,7 @@ cp "$project_root/.build/release/VoiceCompanion" "$app_path/Contents/MacOS/Voice
 cp "$project_root/App/Info.plist" "$app_path/Contents/Info.plist"
 cp "$model_path" "$bundled_model_path"
 cp "$project_root/THIRD_PARTY_NOTICES.md" "$app_path/Contents/Resources/THIRD_PARTY_NOTICES.md"
-codesign --force --deep --sign - "$app_path"
+codesign --force --deep --sign - --requirements "$signing_requirement" "$app_path"
 
 if [[ ! -x "$app_path/Contents/MacOS/VoiceCompanion" ]]; then
   echo "Build failed: app executable is missing from the bundle." >&2
